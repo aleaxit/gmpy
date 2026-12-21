@@ -36,6 +36,8 @@ jobs:
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
         env:
+          # Temporary extra index for riscv64 test wheels not yet on PyPI
+          # (currently NumPy: https://github.com/numpy/numpy/issues/30216).
           CIBW_TEST_ENVIRONMENT_LINUX: ${{ matrix.os == 'ubuntu-24.04-riscv' && 'PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple PIP_PREFER_BINARY=true' || '' }}
       - uses: actions/upload-artifact@v7
         with:
