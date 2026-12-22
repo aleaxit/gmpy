@@ -51,6 +51,9 @@ then
   else
     CONFIG_ARGS="${CONFIG_ARGS} --enable-fat"
   fi
+elif [ "$(uname -m)" = "riscv64" ]
+then
+  CONFIG_ARGS="${CONFIG_ARGS} --disable-assembly"
 else
   CONFIG_ARGS="${CONFIG_ARGS} --enable-fat"
 fi
