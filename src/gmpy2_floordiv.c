@@ -219,6 +219,22 @@ GMPy_Rational_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
     /* LCOV_EXCL_STOP */
 }
 
+/* Set q to floor(x/y). The quotient is rounded down first, because rounding it
+ * to nearest or up can reach the next integer. A quotient too large to have
+ * fraction bits in q is rounded with the given mode instead. */
+
+static int
+_GMPy_MPFR_FloorDiv(mpfr_t q, mpfr_t x, mpfr_t y, mpfr_rnd_t rnd)
+{
+    mpfr_clear_flags();
+    mpfr_div(q, x, y, MPFR_RNDD);
+    if (mpfr_regular_p(q) && mpfr_get_exp(q) > mpfr_get_prec(q)) {
+        mpfr_clear_flags();
+        mpfr_div(q, x, y, rnd);
+    }
+    return mpfr_floor(q, q);
+}
+
 /* Attempt floor division of two numbers and return an mpfr. The code path is
  * optimized by checking for mpfr objects first. Returns Py_NotImplemented if
  * both objects are not valid reals.  */
@@ -238,10 +254,8 @@ GMPy_Real_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
     }
 
     if (IS_TYPE_MPFR(xtype) && IS_TYPE_MPFR(ytype)) {
-            mpfr_clear_flags();
-
-            result->rc = mpfr_div(result->f, MPFR(x), MPFR(y), GET_MPFR_ROUND(context));
-            result->rc = mpfr_floor(result->f, result->f);
+            result->rc = _GMPy_MPFR_FloorDiv(result->f, MPFR(x), MPFR(y),
+                                             GET_MPFR_ROUND(context));
             _GMPy_MPFR_Cleanup(&result, context);
             return (PyObject*)result;
         }
@@ -262,9 +276,8 @@ GMPy_Real_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
             /* LCOV_EXCL_STOP */
         }
 
-        mpfr_clear_flags();
-        result->rc = mpfr_div(result->f, MPFR(tempx), MPFR(tempy), GET_MPFR_ROUND(context));
-        result->rc = mpfr_floor(result->f, result->f);
+        result->rc = _GMPy_MPFR_FloorDiv(result->f, MPFR(tempx), MPFR(tempy),
+                                         GET_MPFR_ROUND(context));
         Py_DECREF((PyObject*)tempx);
         Py_DECREF((PyObject*)tempy);
         _GMPy_MPFR_Cleanup(&result, context);

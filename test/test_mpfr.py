@@ -683,6 +683,23 @@ def test_mpfr_floordiv():
     assert a//b == mpfr('0.0')
     assert b//a == mpfr('3.0')
 
+    # the quotient is just below an integer
+    a, b = mpfr(57.6), mpfr(3.2)
+    assert a//b == divmod(a, b)[0] == 57.6//3.2 == 17
+    assert -a//b == divmod(-a, b)[0] == -18
+    assert 1//mpfr(0.1) == mpq(1)//mpfr(0.1) == 9
+
+    for rnd in [gmpy2.RoundUp, gmpy2.RoundToNearest, gmpy2.RoundDown]:
+        with gmpy2.context(precision=3, round=rnd):
+            assert mpfr(29, 5)//mpfr(10) == 2
+            assert mpfr(-29, 5)//mpfr(10) == -3
+
+    # 8.5 needs more bits, the context's rounding mode is used
+    with gmpy2.context(precision=3, round=gmpy2.RoundUp):
+        assert mpfr(17, 5)//mpfr(2) == 10
+    with gmpy2.context(precision=3, round=gmpy2.RoundDown):
+        assert mpfr(17, 5)//mpfr(2) == 8
+
 
 def test_mpfr_truediv():
     a = mpfr("12.34")
