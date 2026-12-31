@@ -689,16 +689,18 @@ def test_mpfr_floordiv():
     assert -a//b == divmod(-a, b)[0] == -18
     assert 1//mpfr(0.1) == mpq(1)//mpfr(0.1) == 9
 
+    assert mpfr(-1)//mpfr('inf') == divmod(mpfr(-1), mpfr('inf'))[0] == -1
+
     for rnd in [gmpy2.RoundUp, gmpy2.RoundToNearest, gmpy2.RoundDown]:
         with gmpy2.context(precision=3, round=rnd):
-            assert mpfr(29, 5)//mpfr(10) == 2
-            assert mpfr(-29, 5)//mpfr(10) == -3
+            for x in [mpfr(29, 5), mpfr(-29, 5), mpfr(170, 8)]:
+                assert x//mpfr(10) == divmod(x, mpfr(10))[0]
 
-    # 8.5 needs more bits, the context's rounding mode is used
-    with gmpy2.context(precision=3, round=gmpy2.RoundUp):
-        assert mpfr(17, 5)//mpfr(2) == 10
-    with gmpy2.context(precision=3, round=gmpy2.RoundDown):
-        assert mpfr(17, 5)//mpfr(2) == 8
+    for x in [0.0, -0.0]:
+        for y in [1.0, -1.0]:
+            q = mpfr(x)//mpfr(y)
+            assert q == 0 and q.is_signed() == (str(x//y) == '-0.0')
+            assert divmod(mpfr(x), mpfr(y))[0].is_signed() == q.is_signed()
 
 
 def test_mpfr_truediv():

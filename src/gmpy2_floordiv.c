@@ -219,20 +219,26 @@ GMPy_Rational_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
     /* LCOV_EXCL_STOP */
 }
 
-/* Set q to floor(x/y). The quotient is rounded down first, because rounding it
- * to nearest or up can reach the next integer. A quotient too large to have
- * fraction bits in q is rounded with the given mode instead. */
+/* The quotient of divmod(), except when the dividend is infinite or the divisor
+ * is zero. */
 
 static int
-_GMPy_MPFR_FloorDiv(mpfr_t q, mpfr_t x, mpfr_t y, mpfr_rnd_t rnd)
+_GMPy_MPFR_FloorDiv(mpfr_t quo, mpfr_t x, mpfr_t y, mpfr_rnd_t rnd)
 {
+    mpfr_t rem;
+
     mpfr_clear_flags();
-    mpfr_div(q, x, y, MPFR_RNDD);
-    if (mpfr_regular_p(q) && mpfr_get_exp(q) > mpfr_get_prec(q)) {
-        mpfr_clear_flags();
-        mpfr_div(q, x, y, rnd);
+
+    if (!mpfr_number_p(x) || mpfr_nan_p(y) || mpfr_zero_p(y)) {
+        return mpfr_div(quo, x, y, rnd);
     }
-    return mpfr_floor(q, q);
+
+    mpfr_init2(rem, mpfr_get_prec(quo));
+    _GMPy_MPFR_DivMod(quo, rem, x, y);
+    mpfr_clear(rem);
+    /* The intermediate steps can be inexact when the result is not. */
+    mpfr_clear_inexflag();
+    return 0;
 }
 
 /* Attempt floor division of two numbers and return an mpfr. The code path is

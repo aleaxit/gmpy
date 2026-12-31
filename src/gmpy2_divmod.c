@@ -214,11 +214,39 @@ GMPy_Rational_DivModWithType(PyObject *x, int xtype, PyObject *y, int ytype,
     /* LCOV_EXCL_STOP */
 }
 
+/* Set quo and rem to the quotient and the remainder of the floor division.
+ * x must be finite and y must not be zero or nan. */
+
+static void
+_GMPy_MPFR_DivMod(mpfr_t quo, mpfr_t rem, mpfr_t x, mpfr_t y)
+{
+    mpfr_fmod(rem, x, y, MPFR_RNDN);
+    mpfr_sub(quo, x, rem, MPFR_RNDN);
+    mpfr_div(quo, quo, y, MPFR_RNDN);
+
+    if (!mpfr_zero_p(rem)) {
+        if ((mpfr_sgn(y) < 0) != (mpfr_sgn(rem) < 0)) {
+            mpfr_add(rem, rem, y, MPFR_RNDN);
+            mpfr_sub_ui(quo, quo, 1, MPFR_RNDN);
+        }
+    }
+    else {
+        mpfr_copysign(rem, rem, y, MPFR_RNDN);
+    }
+
+    if (!mpfr_zero_p(quo)) {
+        mpfr_round(quo, quo);
+    }
+    else {
+        mpfr_setsign(quo, quo, mpfr_signbit(x) != mpfr_signbit(y), MPFR_RNDN);
+    }
+}
+
 static PyObject *
 GMPy_Real_DivModWithType(PyObject *x, int xtype, PyObject *y, int ytype,
                          CTXT_Object *context)
 {
-    MPFR_Object *tempx = NULL, *tempy = NULL, *quo = NULL, *rem = NULL, *temp;
+    MPFR_Object *tempx = NULL, *tempy = NULL, *quo = NULL, *rem = NULL;
     PyObject *result = NULL;
 
     CHECK_CONTEXT(context);
@@ -284,32 +312,7 @@ GMPy_Real_DivModWithType(PyObject *x, int xtype, PyObject *y, int ytype,
             goto okay;
         }
 
-        if (!(temp = GMPy_MPFR_New(0, context))) {
-            /* LCOV_EXCL_START */
-            goto error;
-            /* LCOV_EXCL_STOP */
-        }
-        mpfr_fmod(rem->f, tempx->f, tempy->f, MPFR_RNDN);
-        mpfr_sub(temp->f, tempx->f, rem->f, MPFR_RNDN);
-        mpfr_div(quo->f, temp->f, tempy->f, MPFR_RNDN);
-        Py_DECREF((PyObject*)temp);
-
-        if (!mpfr_zero_p(rem->f)) {
-            if ((mpfr_sgn(tempy->f) < 0) != (mpfr_sgn(rem->f) < 0)) {
-                mpfr_add(rem->f, rem->f, tempy->f, MPFR_RNDN);
-                mpfr_sub_ui(quo->f, quo->f, 1, MPFR_RNDN);
-            }
-        }
-        else {
-            mpfr_copysign(rem->f, rem->f, tempy->f, MPFR_RNDN);
-        }
-
-        if (!mpfr_zero_p(quo->f)) {
-            mpfr_round(quo->f, quo->f);
-        }
-        else {
-            mpfr_setsign(quo->f, quo->f, mpfr_sgn(tempx->f) * mpfr_sgn(tempy->f) - 1, MPFR_RNDN);
-        }
+        _GMPy_MPFR_DivMod(quo->f, rem->f, tempx->f, tempy->f);
 
         GMPY_MPFR_CHECK_RANGE(quo, context);
         GMPY_MPFR_CHECK_RANGE(rem, context);
