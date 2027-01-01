@@ -34,7 +34,7 @@ jobs:
           path-type: inherit
         if: contains(matrix.os, 'windows')
       - name: Build wheels
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
         env:
           # Temporary extra index for riscv64 test wheels not yet on PyPI
           # (currently NumPy: https://github.com/numpy/numpy/issues/30216).
