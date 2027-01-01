@@ -696,6 +696,19 @@ def test_mpfr_floordiv():
             for x in [mpfr(29, 5), mpfr(-29, 5), mpfr(170, 8)]:
                 assert x//mpfr(10) == divmod(x, mpfr(10))[0]
 
+    with gmpy2.context(precision=3) as ctx:
+        assert mpfr(7)//mpfr(2) == 3
+        assert not ctx.inexact
+        # the floor is 17, which needs 5 bits
+        assert mpfr(35, 6)//mpfr(2) == 16
+        assert ctx.inexact
+
+    # before the last rounding, the quotient is the integer plus 1/2
+    a, b = 2**54 + 8, 5
+    assert mpfr(a)//b == divmod(mpfr(a), b)[0] == a//b
+
+    assert gmpy2.is_nan(mpfr('inf')//mpfr(2))
+
     for x in [0.0, -0.0]:
         for y in [1.0, -1.0]:
             q = mpfr(x)//mpfr(y)

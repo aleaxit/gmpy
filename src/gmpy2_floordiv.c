@@ -219,31 +219,9 @@ GMPy_Rational_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
     /* LCOV_EXCL_STOP */
 }
 
-/* The quotient of divmod(), except when the dividend is infinite or the divisor
- * is zero. */
-
-static int
-_GMPy_MPFR_FloorDiv(mpfr_t quo, mpfr_t x, mpfr_t y, mpfr_rnd_t rnd)
-{
-    mpfr_t rem;
-
-    mpfr_clear_flags();
-
-    if (!mpfr_number_p(x) || mpfr_nan_p(y) || mpfr_zero_p(y)) {
-        return mpfr_div(quo, x, y, rnd);
-    }
-
-    mpfr_init2(rem, mpfr_get_prec(quo));
-    _GMPy_MPFR_DivMod(quo, rem, x, y);
-    mpfr_clear(rem);
-    /* The intermediate steps can be inexact when the result is not. */
-    mpfr_clear_inexflag();
-    return 0;
-}
-
-/* Attempt floor division of two numbers and return an mpfr. The code path is
- * optimized by checking for mpfr objects first. Returns Py_NotImplemented if
- * both objects are not valid reals.  */
+/* Attempt floor division of two numbers and return an mpfr, the same quotient
+ * as in divmod(). Returns Py_NotImplemented if both objects are not valid
+ * reals.  */
 
 static PyObject *
 GMPy_Real_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
@@ -259,16 +237,6 @@ GMPy_Real_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
         /* LCOV_EXCL_STOP */
     }
 
-    if (IS_TYPE_MPFR(xtype) && IS_TYPE_MPFR(ytype)) {
-            result->rc = _GMPy_MPFR_FloorDiv(result->f, MPFR(x), MPFR(y),
-                                             GET_MPFR_ROUND(context));
-            _GMPy_MPFR_Cleanup(&result, context);
-            return (PyObject*)result;
-        }
-
-    /* Handle the remaining cases.
-     * Note: verify that MPZ if converted at full precision! */
-
     if (IS_TYPE_REAL(xtype) && IS_TYPE_REAL(ytype)) {
         MPFR_Object *tempx = NULL, *tempy = NULL;
 
@@ -282,8 +250,19 @@ GMPy_Real_FloorDivWithType(PyObject *x, int xtype, PyObject *y, int ytype,
             /* LCOV_EXCL_STOP */
         }
 
-        result->rc = _GMPy_MPFR_FloorDiv(result->f, MPFR(tempx), MPFR(tempy),
-                                         GET_MPFR_ROUND(context));
+        mpfr_clear_flags();
+
+        if (mpfr_zero_p(tempy->f)) {
+            /* fmod() would give nan and no division by zero. */
+            result->rc = mpfr_div(result->f, tempx->f, tempy->f, MPFR_RNDN);
+        }
+        else {
+            mpfr_t rem;
+
+            mpfr_init2(rem, mpfr_get_prec(result->f));
+            _GMPy_MPFR_DivMod(result->f, rem, tempx->f, tempy->f);
+            mpfr_clear(rem);
+        }
         Py_DECREF((PyObject*)tempx);
         Py_DECREF((PyObject*)tempy);
         _GMPy_MPFR_Cleanup(&result, context);

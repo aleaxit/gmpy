@@ -215,7 +215,7 @@ GMPy_Rational_DivModWithType(PyObject *x, int xtype, PyObject *y, int ytype,
 }
 
 /* Set quo and rem to the quotient and the remainder of the floor division.
- * x must be finite and y must not be zero or nan. */
+ * y must not be zero. */
 
 static void
 _GMPy_MPFR_DivMod(mpfr_t quo, mpfr_t rem, mpfr_t x, mpfr_t y)
@@ -235,7 +235,7 @@ _GMPy_MPFR_DivMod(mpfr_t quo, mpfr_t rem, mpfr_t x, mpfr_t y)
     }
 
     if (!mpfr_zero_p(quo)) {
-        mpfr_round(quo, quo);
+        mpfr_roundeven(quo, quo);
     }
     else {
         mpfr_setsign(quo, quo, mpfr_signbit(x) != mpfr_signbit(y), MPFR_RNDN);
