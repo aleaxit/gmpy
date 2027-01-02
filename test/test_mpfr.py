@@ -683,6 +683,38 @@ def test_mpfr_floordiv():
     assert a//b == mpfr('0.0')
     assert b//a == mpfr('3.0')
 
+    # the quotient is just below an integer
+    a, b = mpfr(57.6), mpfr(3.2)
+    assert a//b == divmod(a, b)[0] == 57.6//3.2 == 17
+    assert -a//b == divmod(-a, b)[0] == -18
+    assert 1//mpfr(0.1) == mpq(1)//mpfr(0.1) == 9
+
+    assert mpfr(-1)//mpfr('inf') == divmod(mpfr(-1), mpfr('inf'))[0] == -1
+
+    for rnd in [gmpy2.RoundUp, gmpy2.RoundToNearest, gmpy2.RoundDown]:
+        with gmpy2.context(precision=3, round=rnd):
+            for x in [mpfr(29, 5), mpfr(-29, 5), mpfr(170, 8)]:
+                assert x//mpfr(10) == divmod(x, mpfr(10))[0]
+
+    with gmpy2.context(precision=3) as ctx:
+        assert mpfr(7)//mpfr(2) == 3
+        assert not ctx.inexact
+        # the floor is 17, which needs 5 bits
+        assert mpfr(35, 6)//mpfr(2) == 16
+        assert ctx.inexact
+
+    # before the last rounding, the quotient is the integer plus 1/2
+    a, b = 2**54 + 8, 5
+    assert mpfr(a)//b == divmod(mpfr(a), b)[0] == a//b
+
+    assert gmpy2.is_nan(mpfr('inf')//mpfr(2))
+
+    for x in [0.0, -0.0]:
+        for y in [1.0, -1.0]:
+            q = mpfr(x)//mpfr(y)
+            assert q == 0 and q.is_signed() == (str(x//y) == '-0.0')
+            assert divmod(mpfr(x), mpfr(y))[0].is_signed() == q.is_signed()
+
 
 def test_mpfr_truediv():
     a = mpfr("12.34")
